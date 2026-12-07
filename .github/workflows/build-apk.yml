@@ -1,0 +1,51 @@
+name: Build RozaTrack APK and AAB
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Unzip source
+        run: unzip -o rozatrack-source.zip -d app-src
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.2"
+          channel: "stable"
+          cache: true
+
+      - name: Install dependencies
+        working-directory: app-src
+        run: flutter pub get
+
+      - name: Analyze code
+        working-directory: app-src
+        run: flutter analyze
+        continue-on-error: true
+
+      - name: Build release APK
+        working-directory: app-src
+        run: flutter build apk --release
+
+      - name: Build release App Bundle (AAB for Play Store)
+        working-directory: app-src
+        run: flutter build appbundle --release
+
+      - name: Publish APK and AAB as a public release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: RozaTrack v1.0.${{ github.run_number }}
+          files: |
+            app-src/build/app/outputs/flutter-apk/app-release.apk
+            app-src/build/app/outputs/bundle/release/app-release.aab
